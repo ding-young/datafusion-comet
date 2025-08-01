@@ -49,6 +49,7 @@ import org.apache.spark.unsafe.types.UTF8String
 
 import org.apache.comet.CometConf
 import org.apache.comet.CometSparkSessionExtensions.{isCometScan, withInfo}
+import org.apache.comet.Tracing.withTrace
 import org.apache.comet.expressions._
 import org.apache.comet.serde.ExprOuterClass.{AggExpr, DataType => ProtoDataType, Expr, ScalarFunc}
 import org.apache.comet.serde.ExprOuterClass.DataType._
@@ -494,9 +495,26 @@ object QueryPlanSerde extends Logging with CometExprShim {
       binding: Boolean = true): Option[Expr] = {
 
     val conf = SQLConf.get
-    val newExpr =
-      DecimalPrecision.promote(conf.decimalOperationsAllowPrecisionLoss, expr, !conf.ansiEnabled)
-    exprToProtoInternal(newExpr, inputs, binding)
+
+    // I added
+    val tracingEnabled = true
+    val threadId = Thread.currentThread().getId
+    // scalastyle:off println
+    println(
+      s"[exprToProto] Thread ID: $threadId, expr: ${expr.simpleString(100)}, " +
+        s"id: ${System.identityHashCode(expr)}")
+    // scalastyle:on println
+    withTrace(
+      s"exprToProto:${expr.nodeName}",
+      tracingEnabled = true, {
+        val newExpr =
+          DecimalPrecision.promote(
+            conf.decimalOperationsAllowPrecisionLoss,
+            expr,
+            !conf.ansiEnabled)
+        exprToProtoInternal(newExpr, inputs, binding)
+      }
+    ) // added
   }
 
   /**

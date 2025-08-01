@@ -1013,6 +1013,9 @@ under the License.
             <exclude>dev/release/rat_exclude_files.txt</exclude>
             <exclude>dev/release/requirements.txt</exclude>
             <exclude>native/proto/src/generated/**</exclude>
+            <exclude>datafusion-benchmarks/**</exclude>
+            <exclude>benchmarks/*.sh</exclude>
+            <exclude>driver_log.txt</exclude>
           </excludes>
         </configuration>
       </plugin>

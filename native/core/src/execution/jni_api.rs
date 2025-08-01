@@ -172,7 +172,10 @@ pub unsafe extern "system" fn Java_org_apache_comet_Native_createPlan(
             let bytes = env.convert_byte_array(array)?;
 
             // Deserialize query plan
+            // TODO I added
             let spark_plan = serde::deserialize_op(bytes.as_slice())?;
+            let plan_deserialize_time = start.elapsed();
+            println!("plan_deserialize_time: {:?}", plan_deserialize_time);
 
             let metrics = Arc::new(jni_new_global_ref!(env, metrics_node)?);
 
@@ -353,6 +356,23 @@ fn pull_input_batches(exec_context: &mut ExecutionContext) -> Result<(), CometEr
     })
 }
 
+fn variant_str(op_struct: &OpStruct) -> &'static str {
+    match op_struct {
+        OpStruct::Scan(_) => "Scan",
+        OpStruct::Projection(_) => "Projection",
+        OpStruct::Filter(_) => "Filter",
+        OpStruct::Sort(_) => "Sort",
+        OpStruct::HashAgg(_) => "HashAgg",
+        OpStruct::Limit(_) => "Limit",
+        OpStruct::ShuffleWriter(_) => "ShuffleWriter",
+        OpStruct::Expand(_) => "Expand",
+        OpStruct::SortMergeJoin(_) => "SMJ",
+        OpStruct::HashJoin(_) => "Hash Join",
+        OpStruct::Window(_) => "Window",
+        OpStruct::NativeScan(_) => "Native Scan",
+    }
+}
+
 /// Accept serialized query plan and the addresses of Arrow Arrays from Spark,
 /// then execute the query. Return addresses of arrow vector.
 /// # Safety
@@ -403,16 +423,28 @@ pub unsafe extern "system" fn Java_org_apache_comet_Native_executePlan(
                     exec_context.partition_count,
                 )?;
                 let physical_plan_time = start.elapsed();
+                // 뭐야 왜 이게 이미 측정하는 코드가 있지?
+                let op_str = variant_str(exec_context.spark_plan.op_struct.as_ref().unwrap());
+                let thread_id = std::thread::current().id();
+                println!(
+                    "Eid[{}] {:?}({op_str})physical_plan_time {:?}",
+                    exec_context_id, thread_id, physical_plan_time
+                );
+                // TODO plan 관련도 여기에 좀 찍어봅시다
+                println!(
+                    "RootOpPlanID:{:?}, dePlanID:{:?}", root_op.plan_id, exec_context.spark_plan.plan_id
+                );
+                // println!("dePlan.opStruct:{:#?}", exec_context.spark_plan.op_struct);
 
                 exec_context.plan_creation_time += physical_plan_time;
                 exec_context.root_op = Some(Arc::clone(&root_op));
                 exec_context.scans = scans;
-
-                if exec_context.explain_native {
+                // I modified
+                // if exec_context.explain_native {
                     let formatted_plan_str =
                         DisplayableExecutionPlan::new(root_op.native_plan.as_ref()).indent(true);
                     info!("Comet native query plan:\n{formatted_plan_str:}");
-                }
+                // }
 
                 let task_ctx = exec_context.session_ctx.task_ctx();
                 let stream = exec_context
@@ -491,7 +523,11 @@ pub extern "system" fn Java_org_apache_comet_Native_releasePlan(
     e: JNIEnv,
     _class: JClass,
     exec_context: jlong,
-) {
+)  {
+    // TODO(ding-young) where do we print metrics?
+    // use parquet::arrow::my_metric::MYMETRICS;
+    // println!("{}", MYMETRICS.get());
+    // 
     try_unwrap_or_throw(&e, |mut env| unsafe {
         let execution_context = get_execution_context(exec_context);
 

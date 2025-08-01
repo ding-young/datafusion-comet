@@ -32,7 +32,7 @@ Java and Rust must be installed locally.
 ## Data Generation
 
 ```shell
-cargo install tpchgen-rs
+cargo install tpchgen-cli
 tpchgen-cli -s 100 --format=parquet
 ```
 
@@ -90,12 +90,13 @@ $SPARK_HOME/bin/spark-submit \
     --conf spark.eventLog.enabled=true \
     /path/to/datafusion-benchmarks/runners/datafusion-comet/tpcbench.py \
     --benchmark tpch \
-    --data /Users/rusty/Data/tpch/sf100 \
-    --queries /path/to/datafusion-benchmarks/tpch/queries \
+    --data /home/seoyoung/datafusion-comet/benchmarks/sf100 \
+    --queries /home/seoyoung/dafafusion-comet/datafusion-benchmarks/tpch/queries \
     --output . \
     --iterations 1
 ```
 
+    # --name spark \
 ## Run Comet Benchmarks
 
 Build Comet from source, with `mimalloc` enabled.

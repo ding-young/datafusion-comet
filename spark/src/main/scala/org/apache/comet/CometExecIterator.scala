@@ -65,6 +65,19 @@ class CometExecIterator(
   private val nativeLib = new Native()
   private val nativeUtil = new NativeUtil()
   private val cometTaskMemoryManager = new CometTaskMemoryManager(id)
+
+  // TODO check NIL I added This does not actually show whether it is native scan or not
+  // if (inputs.isEmpty) {
+  //   // scalastyle:off println
+  //   println(s"[CometExecIterator] inputs is empty - likely native scan (DataSourceExec)")
+  //   // scalastyle:on println
+  // } else {
+  //   // scalastyle:off println
+  //   println(
+  //     s"[CometExecIterator] inputs has ${inputs.size} iterators - using JVM-side Arrow input")
+  //   // scalastyle:on println
+  // }
+
   private val cometBatchIterators = inputs.map { iterator =>
     new CometBatchIterator(iterator, nativeUtil)
   }.toArray
